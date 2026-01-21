@@ -1,0 +1,1 @@
+dist/fabric-pulse-extension.zip filter=lfs diff=lfs merge=lfs -text

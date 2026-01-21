@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  # Next.js application - simplified for easy deployment
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: compliance-dashboard
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - IPFABRIC_URL=${IPFABRIC_URL:-https://demo1.ipfabric.io}
+      - NEXTAUTH_URL=${NEXTAUTH_URL:-http://localhost:3000}
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:-change-this-secret-in-production}
+      - AUTH_SECRET=${AUTH_SECRET:-change-this-secret-in-production}
+    restart: unless-stopped
