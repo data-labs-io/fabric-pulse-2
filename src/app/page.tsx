@@ -22,13 +22,7 @@ export default function Home() {
       // Check if we're in extension mode based on URL
       const inExtensionMode = isClientExtensionMode()
 
-      if (!inExtensionMode) {
-        // Not in extension mode, go to dashboard (standalone)
-        router.push(getNavigationPath('/dashboard'))
-        return
-      }
-
-      // We're in extension mode, check if API is configured with timeout
+      // We need to check if we're authenticated/configured by trying to fetch snapshots
       try {
         // Add 10-second timeout to prevent infinite hang
         const controller = new AbortController()
@@ -41,9 +35,13 @@ export default function Home() {
         clearTimeout(timeoutId)
 
         if (response.status === 401) {
-          // Unauthorized - token not configured, go to setup
-          console.error('Root - API returned 401, redirecting to setup')
-          router.push(getNavigationPath('/setup'))
+          // Unauthorized - redirect to appropriate login/setup page
+          console.error('Root - API returned 401')
+          if (inExtensionMode) {
+            router.push(getNavigationPath('/setup'))
+          } else {
+            router.push(getNavigationPath('/login'))
+          }
           return
         }
 
@@ -51,14 +49,22 @@ export default function Home() {
           // API works - go to dashboard
           router.push(getNavigationPath('/dashboard'))
         } else {
-          // Other error - go to setup to allow reconfiguration
+          // Other error - go to setup/login to allow reconfiguration
           console.error('Root - API returned error:', response.status)
-          router.push(getNavigationPath('/setup'))
+          if (inExtensionMode) {
+            router.push(getNavigationPath('/setup'))
+          } else {
+            router.push(getNavigationPath('/login'))
+          }
         }
       } catch (error) {
         console.error('Root - Error checking API (timeout or network error):', error)
-        // On timeout or network error, redirect to setup
-        router.push(getNavigationPath('/setup'))
+        // On timeout or network error, redirect to appropriate page
+        if (inExtensionMode) {
+          router.push(getNavigationPath('/setup'))
+        } else {
+          router.push(getNavigationPath('/login'))
+        }
       } finally {
         setIsChecking(false)
       }

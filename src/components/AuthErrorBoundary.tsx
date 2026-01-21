@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { getNavigationPath } from '@/lib/navigation'
+import { isClientExtensionMode } from '@/lib/client-extension-mode'
 
 interface AuthErrorBoundaryProps {
   children: React.ReactNode
@@ -19,9 +20,16 @@ export function AuthErrorBoundary({ children }: AuthErrorBoundaryProps) {
     const handleAuthError = (event: Event) => {
       const customEvent = event as CustomEvent
       if (customEvent.detail?.isAuthError) {
-        console.error('[AuthError] Token invalid/missing, redirecting to setup')
-        // Redirect to setup page
-        router.push(getNavigationPath('/setup'))
+        console.error('[AuthError] Token invalid/missing, redirecting to appropriate setup/login page')
+
+        // Check mode based on current URL
+        const inExtensionMode = isClientExtensionMode()
+
+        if (inExtensionMode) {
+          router.push(getNavigationPath('/setup'))
+        } else {
+          router.push(getNavigationPath('/login'))
+        }
       }
     }
 

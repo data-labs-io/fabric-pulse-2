@@ -70,19 +70,17 @@ export default function DashboardPage() {
       // First check if we're in extension mode (client-side URL check)
       const inExtensionMode = isClientExtensionMode()
 
-      if (!inExtensionMode) {
-        // Not in extension mode, allow dashboard to load (standalone)
-        setIsCheckingSetup(false)
-        return
-      }
-
-      // We're in extension mode, check if API is configured by trying to fetch snapshots
+      // We need to check if API is configured (either extension mode or standalone session)
       try {
         const response = await rateLimitedFetch('/api/ipfabric/snapshots', undefined, 'setup-check')
 
         if (response.status === 401) {
           // Unauthorized - token not configured
-          router.push(getNavigationPath('/setup'))
+          if (inExtensionMode) {
+            router.push(getNavigationPath('/setup'))
+          } else {
+            router.push(getNavigationPath('/login'))
+          }
           return
         }
 
@@ -95,8 +93,12 @@ export default function DashboardPage() {
         }
       } catch (error) {
         console.error('Dashboard - Error checking API:', error)
-        // On network error, redirect to setup to be safe
-        router.push(getNavigationPath('/setup'))
+        // On network error, redirect to setup/login to be safe
+        if (inExtensionMode) {
+          router.push(getNavigationPath('/setup'))
+        } else {
+          router.push(getNavigationPath('/login'))
+        }
       }
     }
 

@@ -11,15 +11,16 @@ import { getStoredToken, hasStoredToken } from './token-storage'
  * Check if running as IP Fabric Extension (server-side)
  */
 export function isExtensionMode(): boolean {
-  // Check if we're in extension mode via path detection
-  // IP Fabric sets these at runtime, or we might have a stored token
-  const envUrl = !!process.env.IPF_API_URL
+  // If explicitly disabled via environment, never return true
+  if (process.env.IS_IPF_EXTENSION === 'false') {
+    return false
+  }
+
+  // Check if we're in extension mode via environment flag or stored token
   const envFlag = process.env.IS_IPF_EXTENSION === 'true'
   const storedToken = hasStoredToken()
 
-  const result = !!(envUrl || envFlag || storedToken)
-
-  return result
+  return !!(envFlag || storedToken)
 }
 
 /**
