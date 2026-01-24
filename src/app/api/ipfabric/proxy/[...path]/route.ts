@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, decryptApiKey } from '@/lib/auth'
-import { isExtensionMode, getExtensionCredentials } from '@/lib/extension-mode'
+import { isExtensionMode, getExtensionCredentials, getAuthHeader } from '@/lib/extension-mode'
 import { serverVersionCache } from '@/lib/api-version-cache-server'
 
 // Supported API versions in order of preference (newest to oldest)
-const API_VERSIONS = ['v7.8', 'v7.7', 'v7.6', 'v7.5', 'v7.4', 'v7.3', 'v7.2', 'v7.1', 'v7.0', 'v6.9', 'v6.8', 'v6.7', 'v6.6', 'v6.5', 'v6.4', 'v6.3']
+const API_VERSIONS = ['', 'v7.8', 'v7.7', 'v7.6', 'v7.5', 'v7.4', 'v7.3', 'v7.2', 'v7.1', 'v7.0', 'v6.9', 'v6.8', 'v6.7', 'v6.6', 'v6.5', 'v6.4', 'v6.3']
 
 // Rate limiting - simple in-memory store (consider Redis for production)
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>()
@@ -55,10 +55,19 @@ async function handleRequest(req: NextRequest, method: string) {
     let apiKey: string
     let identifier: string
 
+    let isCookieToken = false
+
     // Check if running as IP Fabric Extension
-    if (isExtensionMode()) {
+    if (isExtensionMode(req)) {
       // Extension mode: Use IP Fabric provided credentials with auto-detection
       const creds = getExtensionCredentials(req)
+      isCookieToken = creds.isCookie
+      if (!creds.apiUrl || !creds.apiToken) {
+        return NextResponse.json(
+          { error: 'Extension not configured. Please complete setup.' },
+          { status: 401 }
+        )
+      }
       apiUrl = creds.apiUrl.replace(/\/$/, '')
       apiKey = creds.apiToken
       identifier = 'extension-user'
@@ -128,7 +137,7 @@ async function handleRequest(req: NextRequest, method: string) {
 
     // Prepare headers
     const headers: HeadersInit = {
-      'X-API-Token': apiKey,
+      ...getAuthHeader(apiKey, isCookieToken),
       'Content-Type': 'application/json',
       'Accept': 'application/json'
     }
@@ -171,7 +180,8 @@ async function handleRequest(req: NextRequest, method: string) {
     let lastError: { data: any; status: number } | null = null
 
     for (const version of versionsToTry) {
-      const ipFabricUrl = `${apiUrl}/api/${version}/${ipFabricPath}${queryString}`
+      const versionPart = version ? `${version}/` : ''
+      const ipFabricUrl = `${apiUrl}/api/${versionPart}${ipFabricPath}${queryString}`
 
       const requestOptions: RequestInit = {
         method,

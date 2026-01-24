@@ -12,7 +12,7 @@ import { isExtensionMode, getExtensionCredentials } from '@/lib/extension-mode'
 export async function GET(req: NextRequest) {
   try {
     // Check if running as IP Fabric Extension
-    if (isExtensionMode()) {
+    if (isExtensionMode(req)) {
       // Extension mode: Return IP Fabric URL with auto-detection
       const creds = getExtensionCredentials(req)
 

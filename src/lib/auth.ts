@@ -1,8 +1,9 @@
 import NextAuth from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 import CryptoJS from 'crypto-js'
+import { randomBytes } from 'crypto'
 
-const ENCRYPTION_KEY = process.env.NEXTAUTH_SECRET || 'default-secret-key'
+const ENCRYPTION_KEY = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET || randomBytes(32).toString('hex')
 
 export function encryptApiKey(apiKey: string): string {
   return CryptoJS.AES.encrypt(apiKey, ENCRYPTION_KEY).toString()

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth, decryptApiKey } from '@/lib/auth'
-import { isExtensionMode, getExtensionCredentials } from '@/lib/extension-mode'
+import { isExtensionMode, getExtensionCredentials, getAuthHeader } from '@/lib/extension-mode'
 import { apiVersionCache } from '@/lib/api-version-cache'
 
 export async function GET(req: NextRequest) {
@@ -8,13 +8,16 @@ export async function GET(req: NextRequest) {
     let apiUrl: string
     let apiKey: string
 
+    let isCookieToken = false
+
     console.log('=== SNAPSHOTS API DEBUG ===')
-    console.log('Extension mode check:', isExtensionMode())
+    console.log('Extension mode check:', isExtensionMode(req))
 
     // Check if running as IP Fabric Extension
-    if (isExtensionMode()) {
+    if (isExtensionMode(req)) {
       // Extension mode: Use IP Fabric provided credentials with auto-detection
       const creds = getExtensionCredentials(req)
+      isCookieToken = creds.isCookie
 
       console.log('Extension mode detected')
       console.log('Auto-detected URL:', creds.isAutoDetected)
@@ -85,25 +88,28 @@ export async function GET(req: NextRequest) {
       // Try cached API version first, then fall back to probing
       const cachedVersion = apiVersionCache.get(apiUrl)
       const versions = cachedVersion
-        ? [cachedVersion, 'v7.8', 'v7.7', 'v7.6', 'v7.5', 'v7.4', 'v7.3', 'v7.2', 'v7.1', 'v7.0', 'v6.9', 'v6.8', 'v6.7', 'v6.6', 'v6.5', 'v6.4', 'v6.3'].filter((v, i, arr) => arr.indexOf(v) === i)  // Deduplicate if cached version is in list
-        : ['v7.8', 'v7.7', 'v7.6', 'v7.5', 'v7.4', 'v7.3', 'v7.2', 'v7.1', 'v7.0', 'v6.9', 'v6.8', 'v6.7', 'v6.6', 'v6.5', 'v6.4', 'v6.3']
+        ? [cachedVersion, '', 'v7.8', 'v7.7', 'v7.6', 'v7.5', 'v7.4', 'v7.3', 'v7.2', 'v7.1', 'v7.0', 'v6.9', 'v6.8', 'v6.7', 'v6.6', 'v6.5', 'v6.4', 'v6.3'].filter((v, i, arr) => arr.indexOf(v) === i)
+        : ['', 'v7.8', 'v7.7', 'v7.6', 'v7.5', 'v7.4', 'v7.3', 'v7.2', 'v7.1', 'v7.0', 'v6.9', 'v6.8', 'v6.7', 'v6.6', 'v6.5', 'v6.4', 'v6.3']
 
       let response: Response | null = null
       let lastErrorData = null
       let successfulVersion: string | null = null  // Track which version succeeded
 
       for (const version of versions) {
-        const snapshotsUrl = `${apiUrl}/api/${version}/snapshots`
-        console.log('Trying snapshots endpoint:', snapshotsUrl)
+        const snapshotsUrl = version ? `${apiUrl}/api/${version}/snapshots` : `${apiUrl}/api/snapshots`
+        console.log(`[snapshots] Trying ${version ? 'version ' + version : 'versionless'} at: ${snapshotsUrl}`)
 
-        // Add per-request timeout (5 seconds each)
+        // Add per-request timeout (3 seconds each for faster probing)
         const requestController = new AbortController()
-        const requestTimeoutId = setTimeout(() => requestController.abort(), 5000)
+        const requestTimeoutId = setTimeout(() => {
+          console.warn(`[snapshots] Version ${version} request timed out after 3s`)
+          requestController.abort()
+        }, 3000)
 
         try {
           response = await fetch(snapshotsUrl, {
             headers: {
-              'X-API-Token': apiKey,
+              ...getAuthHeader(apiKey, isCookieToken),
               'Content-Type': 'application/json',
               'Accept': 'application/json'
             },
@@ -111,14 +117,19 @@ export async function GET(req: NextRequest) {
           })
 
           clearTimeout(requestTimeoutId)
-        } catch (fetchError) {
+          console.log(`[snapshots] Version ${version} response status: ${response.status}`)
+        } catch (fetchError: any) {
           clearTimeout(requestTimeoutId)
-          console.log(`Fetch to ${version} failed/timeout:`, fetchError)
+          if (fetchError.name === 'AbortError') {
+            console.log(`[snapshots] Fetch to ${version} aborted (timeout)`)
+          } else {
+            console.error(`[snapshots] Fetch to ${version} failed:`, fetchError.message || fetchError)
+          }
           continue
         }
 
         if (response.ok) {
-          console.log(`Snapshots API ${version} successful`)
+          console.log(`[snapshots] Successfully connected using version: ${version}`)
           successfulVersion = version  // Track successful version for caching
           break
         } else if (response.status === 410) {
@@ -126,16 +137,12 @@ export async function GET(req: NextRequest) {
           try {
             const errorText = await response.text()
             const errorData = JSON.parse(errorText)
-            console.log('API version error:', errorData)
+            console.log('[snapshots] API version 410 error:', errorData)
             if (errorData.data?.apiVersion) {
-              // Use the recommended API version
               const recommendedVersion = errorData.data.apiVersion
-              console.log(`Instance requires API version: ${recommendedVersion}`)
+              console.log(`[snapshots] Instance RECOMMENDS version: ${recommendedVersion}`)
 
-              // Try with the recommended version
               const recommendedUrl = `${apiUrl}/api/${recommendedVersion}/snapshots`
-              console.log('Trying recommended endpoint:', recommendedUrl)
-
               const recController = new AbortController()
               const recTimeoutId = setTimeout(() => recController.abort(), 5000)
 
@@ -152,21 +159,22 @@ export async function GET(req: NextRequest) {
                 clearTimeout(recTimeoutId)
 
                 if (recommendedResponse.ok) {
-                  console.log(`Snapshots API ${recommendedVersion} successful`)
+                  console.log(`[snapshots] Success with RECOMMENDED version ${recommendedVersion}`)
                   response = recommendedResponse
-                  successfulVersion = recommendedVersion  // Track successful version for caching
+                  successfulVersion = recommendedVersion
                   break
                 }
               } catch (recError) {
                 clearTimeout(recTimeoutId)
-                console.log('Recommended version timeout/error:', recError)
+                console.log('[snapshots] Recommended version probe failed:', recError)
               }
             }
             lastErrorData = errorData
           } catch (e) {
-            console.error('Error parsing 410 response:', e)
+            console.error('[snapshots] Error parsing 410 response:', e)
           }
-        } else if (response.status === 404) {
+        }
+        else if (response.status === 404) {
           // 404 means this version doesn't exist - invalidate cache if this was the cached version
           if (cachedVersion === version) {
             console.log(`Cached version ${version} returned 404, invalidating cache`)
@@ -261,9 +269,9 @@ export async function GET(req: NextRequest) {
 
           // Use original name if meaningful
           if (snapshot.name &&
-              snapshot.name !== '' &&
-              snapshot.name !== 'Unnamed Snapshot' &&
-              snapshot.name !== snapshot.id) {
+            snapshot.name !== '' &&
+            snapshot.name !== 'Unnamed Snapshot' &&
+            snapshot.name !== snapshot.id) {
             snapshot.displayName = snapshot.name  // Use original name (e.g., "v7.5.0-40")
           } else {
             // Fallback: use timestamp-based name if no meaningful name exists
@@ -284,50 +292,50 @@ export async function GET(req: NextRequest) {
         console.log('Standard endpoint failed, trying table endpoint')
 
         // Try newest table endpoint first for newer instances
-        const tableVersions = ['v7.8', 'v7.7', 'v7.6', 'v7.5', 'v7.4', 'v7.3', 'v7.2', 'v7.1', 'v7.0', 'v6.9', 'v6.8', 'v6.7']
+        const tableVersions = ['', 'v7.8', 'v7.7', 'v7.6', 'v7.5', 'v7.4', 'v7.3', 'v7.2', 'v7.1', 'v7.0', 'v6.9', 'v6.8', 'v6.7']
 
         for (const tableVersion of tableVersions) {
-        const tableUrl = `${apiUrl}/api/${tableVersion}/tables/management/snapshots`
-        console.log('Trying table endpoint:', tableUrl)
+          const tableUrl = tableVersion ? `${apiUrl}/api/${tableVersion}/tables/management/snapshots` : `${apiUrl}/api/tables/management/snapshots`
+          console.log('Trying table endpoint:', tableUrl)
 
-        // Add timeout to table endpoint requests
-        const tableController = new AbortController()
-        const tableTimeoutId = setTimeout(() => tableController.abort(), 5000)
+          // Add timeout to table endpoint requests
+          const tableController = new AbortController()
+          const tableTimeoutId = setTimeout(() => tableController.abort(), 5000)
 
-        try {
-          const tableResponse = await fetch(tableUrl, {
-            method: 'POST',
-            headers: {
-              'X-API-Token': apiKey,
-              'Content-Type': 'application/json',
-              'Accept': 'application/json'
-            },
-            body: JSON.stringify({
-              columns: ['id', 'name', 'note', 'createdAt', 'state', 'locked', 'version'],
-              filters: {},
-              pagination: { limit: 50, start: 0 },
-              sort: { order: 'desc', column: 'createdAt' }
-            }),
-            signal: tableController.signal
-          })
+          try {
+            const tableResponse = await fetch(tableUrl, {
+              method: 'POST',
+              headers: {
+                ...getAuthHeader(apiKey, isCookieToken),
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              body: JSON.stringify({
+                columns: ['id', 'name', 'note', 'createdAt', 'state', 'locked', 'version'],
+                filters: {},
+                pagination: { limit: 50, start: 0 },
+                sort: { order: 'desc', column: 'createdAt' }
+              }),
+              signal: tableController.signal
+            })
 
-          clearTimeout(tableTimeoutId)
+            clearTimeout(tableTimeoutId)
 
-          if (tableResponse.ok) {
-            const tableData = await tableResponse.json()
-            console.log('Table endpoint successful with version:', tableVersion)
-            snapshots = tableData.data || []
-            break
-          } else {
-            console.log(`Table endpoint ${tableVersion} failed:`, tableResponse.status)
+            if (tableResponse.ok) {
+              const tableData = await tableResponse.json()
+              console.log('Table endpoint successful with version:', tableVersion)
+              snapshots = tableData.data || []
+              break
+            } else {
+              console.log(`Table endpoint ${tableVersion} failed:`, tableResponse.status)
+            }
+          } catch (tableError) {
+            clearTimeout(tableTimeoutId)
+            console.log(`Table endpoint ${tableVersion} timeout/error:`, tableError)
           }
-        } catch (tableError) {
-          clearTimeout(tableTimeoutId)
-          console.log(`Table endpoint ${tableVersion} timeout/error:`, tableError)
-        }
         }
 
-      clearTimeout(overallTimeoutId)
+        clearTimeout(overallTimeoutId)
 
         if (snapshots.length === 0) {
           console.error('All table endpoints failed')
