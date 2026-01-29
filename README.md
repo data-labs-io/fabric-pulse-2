@@ -19,68 +19,35 @@ Fabric Pulse is a production-ready Next.js dashboard for IP Fabric network compl
 - Docker and Docker Compose installed
 - Access to an IP Fabric instance with API key
 
-### 1. Clone and Configure
-
+### 1. Clone the project
 ```bash
 git clone <repository-url>
 cd fabric-pulse
 cp .env.example .env
 ```
 
-Edit `.env` and set your NextAuth secret:
-```env
-NEXTAUTH_SECRET=your-generated-secret-here
-```
-
-Generate a secure secret with: `openssl rand -base64 32`
-
 ### 2. Run with Docker
-
 ```bash
 docker-compose up -d
-```
-
-### 3. Access the Dashboard
-
-1. Open `http://localhost:3000`
-2. Enter your IP Fabric instance URL (e.g., `https://your-instance.ipfabric.io`)
-3. Enter your IP Fabric API key
-4. Click **Sign In**
-
-Your credentials are securely stored in your session - no environment variables needed for IP Fabric connection.
-
-## Deployment Options
-
-### Standalone (Recommended)
-Single container deployment using `docker-compose.yml`:
-```bash
-docker-compose up -d
-```
-
-### Full Stack
-Includes PostgreSQL, Redis, and Nginx using `docker-compose.full.yml`:
-```bash
-docker-compose -f docker-compose.full.yml up -d
 ```
 
 ### IP Fabric Extension Mode
-When deployed as an IP Fabric extension, the dashboard automatically detects credentials from the platform. Set these environment variables:
-```env
-IPF_API_URL=https://your-instance.ipfabric.io
-IPF_API_TOKEN=your-api-token
-IS_IPF_EXTENSION=true
+When deployed as an IP Fabric extension, the dashboard automatically detects credentials from the platform. 
+
+The extension package can be found in the `dist` folder:
+- **`dist/fabric-pulse-extension.zip`**: This is the ZIP package that can be uploaded directly to the IP Fabric platform to load the extension.
+
+To generate a new package, run:
+```bash
+npm run package
 ```
 
 ## Environment Variables
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `NEXTAUTH_SECRET` | Yes | Secret for session encryption (generate with `openssl rand -base64 32`) |
-| `NEXTAUTH_URL` | No | Base URL of the application (default: `http://localhost:3000`) |
-| `IPF_API_URL` | Extension only | IP Fabric URL (for extension mode) |
-| `IPF_API_TOKEN` | Extension only | IP Fabric API token (for extension mode) |
-| `DATABASE_URL` | Full stack only | PostgreSQL connection string |
-| `REDIS_URL` | Full stack only | Redis connection string |
+| `IPF_API_URL` | Optional | IP Fabric URL (pre-fills login) |
+| `IPF_API_TOKEN` | Optional | IP Fabric API token (pre-fills login) |
 
 ## Compliance Frameworks
 
