@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 export default async function middleware(request: NextRequest) {
+  console.log(`[Middleware] Request: ${request.method} ${request.nextUrl.pathname}`)
+
   // Simplified middleware - just add security headers, no auth
-  // Auth is handled by individual API routes
   const response = NextResponse.next()
 
   response.headers.set('X-Frame-Options', 'SAMEORIGIN')
@@ -27,12 +28,7 @@ export default async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Only apply middleware to these specific paths
-    '/dashboard/:path*',
-    '/admin/:path*',
-    '/login',
-    '/logout',
-    '/setup',
-    '/',
+    // Apply to all paths to help debug
+    '/:path*',
   ],
 }

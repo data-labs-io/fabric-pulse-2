@@ -20,7 +20,9 @@
     "docker:rebuild": "docker-compose down && docker-compose build --no-cache && docker-compose up -d",
     "mcp:install": "npm install mcp-docker",
     "mcp:start": "npx mcp-docker",
-    "precommit": "npm run type-check && npm run lint"
+    "precommit": "npm run type-check && npm run lint",
+    "package": "./scripts/build-package.sh",
+    "package:image": "./scripts/build-package.sh --with-image"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.10.0",

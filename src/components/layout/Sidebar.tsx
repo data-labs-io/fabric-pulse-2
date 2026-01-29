@@ -299,8 +299,8 @@ export function Sidebar() {
             item.title === 'Devices'
               ? "text-green-600 dark:text-green-400 font-bold h-5 w-5"
               : (isColorBlindMode
-                  ? "rounded-full bg-accessible-warning/20 text-accessible-warning px-1.5 py-0.5 gap-0.5"
-                  : "rounded-full bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 px-1.5 py-0.5 gap-0.5")
+                ? "rounded-full bg-accessible-warning/20 text-accessible-warning px-1.5 py-0.5 gap-0.5"
+                : "rounded-full bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 px-1.5 py-0.5 gap-0.5")
           )}>
             {isColorBlindMode && item.title !== 'Devices' && (
               <AlertCircle className="h-3 w-3" />
@@ -331,9 +331,9 @@ export function Sidebar() {
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
-            <path d="M9 1H0V17H9C10.1046 17 11 16.1046 11 15V3C11 1.89543 10.1046 1 9 1Z" className="fill-white dark:fill-gray-900"/>
-            <path d="M0 1H8C9.65685 1 11 2.34315 11 4V14C11 15.6569 9.65685 17 8 17H0" className="stroke-gray-200 dark:stroke-gray-800"/>
-            <path d="M3 6L6.29289 8.29289C6.68342 8.68342 6.68342 9.31658 6.29289 9.70711L3 12" className="stroke-gray-700 dark:stroke-gray-300" strokeLinecap="round"/>
+            <path d="M9 1H0V17H9C10.1046 17 11 16.1046 11 15V3C11 1.89543 10.1046 1 9 1Z" className="fill-white dark:fill-gray-900" />
+            <path d="M0 1H8C9.65685 1 11 2.34315 11 4V14C11 15.6569 9.65685 17 8 17H0" className="stroke-gray-200 dark:stroke-gray-800" />
+            <path d="M3 6L6.29289 8.29289C6.68342 8.68342 6.68342 9.31658 6.29289 9.70711L3 12" className="stroke-gray-700 dark:stroke-gray-300" strokeLinecap="round" />
           </svg>
         ) : (
           <svg
@@ -343,9 +343,9 @@ export function Sidebar() {
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
-            <path d="M9 1H0V17H9C10.1046 17 11 16.1046 11 15V3C11 1.89543 10.1046 1 9 1Z" className="fill-white dark:fill-gray-900"/>
-            <path d="M0 1H8C9.65685 1 11 2.34315 11 4V14C11 15.6569 9.65685 17 8 17H0" className="stroke-gray-200 dark:stroke-gray-800"/>
-            <path d="M6 6L3.70711 8.29289C3.31658 8.68342 3.31658 9.31658 3.70711 9.70711L6 12" className="stroke-gray-700 dark:stroke-gray-300" strokeLinecap="round"/>
+            <path d="M9 1H0V17H9C10.1046 17 11 16.1046 11 15V3C11 1.89543 10.1046 1 9 1Z" className="fill-white dark:fill-gray-900" />
+            <path d="M0 1H8C9.65685 1 11 2.34315 11 4V14C11 15.6569 9.65685 17 8 17H0" className="stroke-gray-200 dark:stroke-gray-800" />
+            <path d="M6 6L3.70711 8.29289C3.31658 8.68342 3.31658 9.31658 3.70711 9.70711L6 12" className="stroke-gray-700 dark:stroke-gray-300" strokeLinecap="round" />
           </svg>
         )}
       </button>
@@ -471,27 +471,63 @@ export function Sidebar() {
               </Button>
             </div>
 
-          {snapshotsError ? (
-            <div className={cn(
-              "rounded p-2 text-xs",
-              isColorBlindMode ? "bg-accessible-error/10 text-accessible-error" : "bg-red-50 text-red-600"
-            )}>
-              Failed to load snapshots: {snapshotsError}
-            </div>
-          ) : (
-            <Select value={selectedSnapshot} onValueChange={setSelectedSnapshot} disabled={snapshotsLoading}>
-              <SelectTrigger className="w-full h-auto min-h-[2.25rem] py-2">
-                <SelectValue placeholder={snapshotsLoading ? "Loading..." : "Select snapshot"}>
-                  {(() => {
-                    const currentSnapshot = snapshots.find(s => s.id === selectedSnapshot)
-                    if (!currentSnapshot) return null
+            {snapshotsError ? (
+              <div className={cn(
+                "rounded p-2 text-xs",
+                isColorBlindMode ? "bg-accessible-error/10 text-accessible-error" : "bg-red-50 text-red-600"
+              )}>
+                Failed to load snapshots: {snapshotsError}
+              </div>
+            ) : (
+              <Select value={selectedSnapshot} onValueChange={setSelectedSnapshot} disabled={snapshotsLoading}>
+                <SelectTrigger className="w-full h-auto min-h-[2.25rem] py-2">
+                  <SelectValue placeholder={snapshotsLoading ? "Loading..." : "Select snapshot"}>
+                    {(() => {
+                      const currentSnapshot = snapshots.find(s => s.id === selectedSnapshot)
+                      if (!currentSnapshot) return null
 
-                    return (
-                      <div className="flex items-center gap-2 text-left">
+                      return (
+                        <div className="flex items-center gap-2 text-left">
+                          {/* Status indicator */}
+                          <div className="flex-shrink-0">
+                            {currentSnapshot.state === 'loaded' ? (
+                              <div className={cn("h-2 w-2 rounded-full", isColorBlindMode ? "bg-accessible-success" : "bg-green-500 dark:bg-green-400")} />
+                            ) : (
+                              <div className="h-2 w-2 rounded-full bg-gray-300 dark:bg-gray-600" />
+                            )}
+                          </div>
+
+                          {/* Content */}
+                          <div className="min-w-0 flex-1">
+                            <div className="font-medium text-sm truncate">
+                              {currentSnapshot.displayName}
+                            </div>
+                            <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                              {formatSnapshotDate(currentSnapshot.createdAt)}
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })()}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent className="w-[calc(16rem-2rem)] max-w-[20rem]">
+                  {filteredSnapshots.map((snapshot) => (
+                    <SelectItem
+                      key={snapshot.id}
+                      value={snapshot.id}
+                      className="p-0"
+                      onMouseEnter={() => handleHover(snapshot.id)}
+                      onMouseLeave={handleHoverEnd}
+                    >
+                      <div className="flex w-full items-start gap-2 p-2">
                         {/* Status indicator */}
-                        <div className="flex-shrink-0">
-                          {currentSnapshot.state === 'loaded' ? (
-                            <div className={cn("h-2 w-2 rounded-full", isColorBlindMode ? "bg-accessible-success" : "bg-green-500 dark:bg-green-400")} />
+                        <div className="mt-1.5 flex-shrink-0">
+                          {snapshot.state === 'loaded' ? (
+                            <div className="relative">
+                              <div className={cn("h-2 w-2 rounded-full", isColorBlindMode ? "bg-accessible-success" : "bg-green-500 dark:bg-green-400")} />
+                              <div className={cn("absolute inset-0 h-2 w-2 animate-pulse rounded-full opacity-75", isColorBlindMode ? "bg-accessible-success" : "bg-green-500 dark:bg-green-400")} />
+                            </div>
                           ) : (
                             <div className="h-2 w-2 rounded-full bg-gray-300 dark:bg-gray-600" />
                           )}
@@ -499,72 +535,36 @@ export function Sidebar() {
 
                         {/* Content */}
                         <div className="min-w-0 flex-1">
-                          <div className="font-medium text-sm truncate">
-                            {currentSnapshot.displayName}
+                          {/* Snapshot name */}
+                          <div className="font-medium text-sm leading-5 text-gray-900 dark:text-gray-100 truncate">
+                            {snapshot.displayName}
                           </div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                            {formatSnapshotDate(currentSnapshot.createdAt)}
+
+                          {/* Creation date */}
+                          <div className="text-xs text-gray-500 dark:text-gray-400 leading-4 mt-0.5">
+                            {formatSnapshotDate(snapshot.createdAt)}
                           </div>
+
+                          {/* Note (if exists and not default) */}
+                          {snapshot.note && snapshot.note !== 'Untitled' && (
+                            <div className="text-xs text-gray-400 dark:text-gray-500 leading-4 mt-1 truncate" title={snapshot.note}>
+                              {snapshot.note}
+                            </div>
+                          )}
+
+                          {/* Version info (if available) */}
+                          {snapshot.version && (
+                            <div className="text-[10px] text-gray-400 dark:text-gray-500 leading-3 mt-1">
+                              v{snapshot.version}
+                            </div>
+                          )}
                         </div>
                       </div>
-                    )
-                  })()}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent className="w-[calc(16rem-2rem)] max-w-[20rem]">
-                {filteredSnapshots.map((snapshot) => (
-                  <SelectItem
-                    key={snapshot.id}
-                    value={snapshot.id}
-                    className="p-0"
-                    onMouseEnter={() => handleHover(snapshot.id)}
-                    onMouseLeave={handleHoverEnd}
-                  >
-                    <div className="flex w-full items-start gap-2 p-2">
-                      {/* Status indicator */}
-                      <div className="mt-1.5 flex-shrink-0">
-                        {snapshot.state === 'loaded' ? (
-                          <div className="relative">
-                            <div className={cn("h-2 w-2 rounded-full", isColorBlindMode ? "bg-accessible-success" : "bg-green-500 dark:bg-green-400")} />
-                            <div className={cn("absolute inset-0 h-2 w-2 animate-pulse rounded-full opacity-75", isColorBlindMode ? "bg-accessible-success" : "bg-green-500 dark:bg-green-400")} />
-                          </div>
-                        ) : (
-                          <div className="h-2 w-2 rounded-full bg-gray-300 dark:bg-gray-600" />
-                        )}
-                      </div>
-
-                      {/* Content */}
-                      <div className="min-w-0 flex-1">
-                        {/* Snapshot name */}
-                        <div className="font-medium text-sm leading-5 text-gray-900 dark:text-gray-100 truncate">
-                          {snapshot.displayName}
-                        </div>
-
-                        {/* Creation date */}
-                        <div className="text-xs text-gray-500 dark:text-gray-400 leading-4 mt-0.5">
-                          {formatSnapshotDate(snapshot.createdAt)}
-                        </div>
-
-                        {/* Note (if exists and not default) */}
-                        {snapshot.note && snapshot.note !== 'Untitled' && (
-                          <div className="text-xs text-gray-400 dark:text-gray-500 leading-4 mt-1 truncate" title={snapshot.note}>
-                            {snapshot.note}
-                          </div>
-                        )}
-
-                        {/* Version info (if available) */}
-                        {snapshot.version && (
-                          <div className="text-[10px] text-gray-400 dark:text-gray-500 leading-3 mt-1">
-                            v{snapshot.version}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         )}
 
@@ -578,7 +578,7 @@ export function Sidebar() {
         {/* Version Info */}
         {!isCollapsed && (
           <div className="border-t dark:border-gray-800 pt-4">
-            <p className="text-xs text-gray-500 dark:text-gray-400">IP Fabric Dashboard v0.48 © 2025</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">IP Fabric Dashboard v1.0 © 2025</p>
           </div>
         )}
       </div>

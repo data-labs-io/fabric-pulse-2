@@ -1,17 +1,20 @@
-/** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
   reactStrictMode: true,
 
-  // assetPrefix only - container must respond to root paths
-  assetPrefix: '/extensions-apps/ipfcompliancedashboardmain23',
+  // Use assetPrefix only when running as an IP Fabric extension
+  // This ensures Next.js loads chunks and css from the extension path
+  assetPrefix: process.env.IS_IPF_EXTENSION === 'true'
+    ? '/extensions-apps/fabric-pulse'
+    : '',
 
   images: {
     domains: ['localhost'],
+    unoptimized: true,
   },
   serverExternalPackages: ['@prisma/client', 'prisma'],
 
-  //Add API route rewrites to fix absolute path calls
+  // API route rewrites
   async rewrites() {
     return [
       {

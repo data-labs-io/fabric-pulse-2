@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { isExtensionMode, isExtensionConfigured } from '@/lib/extension-mode'
 
 /**
@@ -6,10 +6,10 @@ import { isExtensionMode, isExtensionConfigured } from '@/lib/extension-mode'
  *
  * Returns whether extension needs setup
  */
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const extensionMode = isExtensionMode()
-    const configured = isExtensionConfigured()
+    const extensionMode = isExtensionMode(req)
+    const configured = isExtensionConfigured(req)
 
     return NextResponse.json({
       isExtensionMode: extensionMode,
