@@ -578,7 +578,12 @@ export function Sidebar() {
         {/* Version Info */}
         {!isCollapsed && (
           <div className="border-t dark:border-gray-800 pt-4">
-            <p className="text-xs text-gray-500 dark:text-gray-400">IP Fabric Dashboard v1.0 © 2025</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Fabric Pulse v1.0 © 2026
+            </p>
+            <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1">
+              Developed by Daniel Rieger
+            </p>
           </div>
         )}
       </div>

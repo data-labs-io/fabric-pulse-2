@@ -1,7 +1,8 @@
 # Fabric Pulse
-![Fabric Pulse UI](src/images/fabric_pulse_ui.png)
 
-Fabric Pulse is a production-ready Next.js dashboard for IP Fabric network compliance monitoring, supporting multiple security frameworks with snapshot comparison and delta scoring.
+Fabric Pulse is a production-ready Next.js dashboard for IP Fabric network compliance monitoring, developed by **Daniel Rieger**. It supports multiple security frameworks with snapshot comparison and delta scoring.
+
+![Fabric Pulse UI](src/images/fabric_pulse_ui.png)
 
 ## Features
 
