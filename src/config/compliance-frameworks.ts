@@ -367,6 +367,116 @@ export const COMPLIANCE_FRAMEWORKS: Record<string, FrameworkInfo> = {
       'Framework organizes cybersecurity activities into Identify, Protect, Detect, Respond, and Recover.',
       'This dashboard focuses on network infrastructure aspects of each function.'
     ]
+  },
+  'nis2': {
+    id: 'nis2',
+    name: 'NIS2 Directive',
+    version: 'EU 2022/2555',
+    title: 'NIS2 Directive Compliance Dashboard',
+    description: 'Monitor network security measures required under the EU Network and Information Security Directive (NIS2) for essential and important entities.',
+    introduction: 'The **NIS2 Directive** (DIRECTIVE (EU) 2022/2555) updates and supersedes the previous NIS Directive on the security of network and information systems. It includes an extended scope, stricter security requirements, and board-level accountability. Its far-reaching scope applies to entities operating in the EU and those supplying services to EU-based entities, including some third parties. Strengthened supervision and enforcement mean significantly increased fines of up to **10 million euros or 2% of total worldwide turnover** (whichever is higher) for in-scope essential entities.',
+    totalControls: 8,
+    maxScore: 200,
+    distinctions: {
+      title: 'Network Infrastructure Focus',
+      description: 'This gap analysis focuses on **network infrastructure controls** where IP Fabric provides unsurpassed visibility and automated validation. While NIS2 includes requirements related to policy, procedures, law, cooperation, coordinated frameworks, and strategies, this automated analysis focuses on network infrastructure controls and cybersecurity capabilities that can be verified through IP Fabric\'s network discovery and assurance capabilities.',
+      thisFramework: {
+        title: 'Automated Network Assessment (This Dashboard)',
+        points: [
+          'Incident handling infrastructure (inventory, logging, NTP)',
+          'Business continuity evidence (discovery, configuration management)',
+          'Supply chain security controls (ACLs, firewalls, BGP)',
+          'Vulnerability handling (End of Support lifecycle)',
+          'Risk management effectiveness (AAA, telnet, ANY/ANY policies)',
+          'Cryptography controls (telnet elimination, 802.1X)',
+          'Access control and asset management',
+          'Entity IP range registration evidence (routing tables)'
+        ]
+      },
+      relatedFramework: {
+        title: 'Full NIS2 Compliance',
+        points: [
+          'Governance and board-level accountability',
+          'Coordinated vulnerability disclosure',
+          'Incident reporting obligations (24h/72h)',
+          'Supply chain contractual security',
+          'Human resources security policies',
+          'Crisis management procedures',
+          'Cross-border cooperation frameworks'
+        ]
+      }
+    },
+    interpretationGuide: {
+      scoring: {
+        title: 'Scoring Methodology',
+        description: 'This assessment focuses on 2 Chapters and 2 Articles of NIS2 where IP Fabric provides strong evidence and visibility. Total maximum: 200 points.\n\n**Point Distribution:**\n- Chapter IV, Article 21 - Cybersecurity Risk-management Measures (185 points):\n  - 21.2.B: Incident Handling (60 points, 12 checks)\n  - 21.2.C: Business Continuity (25 points, 5 checks)\n  - 21.2.D: Supply Chain Security (20 points, 4 checks)\n  - 21.2.E: Vulnerability Handling (5 points, 1 check)\n  - 21.2.F: Risk Management Assessment (30 points, 6 checks)\n  - 21.2.H: Cryptography & Encryption (10 points, 2 checks)\n  - 21.2.I: Access Control & Asset Management (35 points, 7 checks)\n- Chapter V, Article 27 - Registry of Entities (15 points):\n  - 27.2.F: Entity IP Ranges (15 points, 3 checks)\n\nScoring uses percentage calculations, delta analysis, and threshold comparisons. Points are distributed as multiples of 5 across checks.'
+      },
+      statusIndicators: {
+        title: 'RAG Status Indicators',
+        items: [
+          {
+            label: 'Green',
+            color: 'green',
+            description: 'Target met, trending favourably - requirement satisfied'
+          },
+          {
+            label: 'Amber',
+            color: 'yellow',
+            description: 'Target missed or needs attention - partial compliance'
+          },
+          {
+            label: 'Red',
+            color: 'red',
+            description: 'No data available, error, or critical gap - non-compliant'
+          }
+        ]
+      },
+      deltaInterpretation: {
+        title: 'Interpreting Deltas (Snapshot Comparison)',
+        description: 'NIS2 uses delta analysis to track security posture changes between network snapshots. RAG colours indicate whether changes trend toward or away from compliance:',
+        examples: [
+          {
+            metric: 'Security policies (ACLs, Firewalls)',
+            trend: 'positive' as const,
+            description: 'Green if Delta ≥ 0 (maintained or increased granularity)'
+          },
+          {
+            metric: 'Insecure protocols (Telnet)',
+            trend: 'positive' as const,
+            description: 'Green if decreasing toward 0%'
+          },
+          {
+            metric: 'ANY/ANY rules',
+            trend: 'positive' as const,
+            description: 'Green if Delta ≤ 0 (eliminating overly permissive rules)'
+          },
+          {
+            metric: 'Logging and NTP coverage',
+            trend: 'positive' as const,
+            description: 'Green if increasing toward 100%'
+          },
+          {
+            metric: 'End of Support devices',
+            trend: 'negative' as const,
+            description: 'Amber/Red if percentage increases (more vulnerable devices)'
+          },
+          {
+            metric: 'eBGP Neighbours',
+            trend: 'positive' as const,
+            description: 'Green if count is stable or decreasing'
+          }
+        ]
+      }
+    },
+    notes: [
+      'This assessment evaluates network infrastructure evidence for NIS2 Articles 21 and 27.',
+      'NIS2 applies to essential and important entities operating in or serving the EU.',
+      'Scores intentionally do not normalise to 100 points to avoid implying full organisational compliance.',
+      'Many checks reuse the same API data across multiple articles (e.g., ACLs appear in 21.2.B, 21.2.D, 21.2.F, and 21.2.I).',
+      'Delta scoring requires two snapshots for accurate comparative analysis.',
+      'This automated approach can be enhanced by IP Fabric\'s programmable extensions.'
+    ],
+    documentationUrl: 'https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32022L2555'
   }
 }
 

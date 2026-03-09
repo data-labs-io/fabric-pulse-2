@@ -142,6 +142,10 @@ export default function DashboardPage() {
     nistLoadingBatch,
     previousNistFunctions,
     nistPreviousLoadingBatch,
+    nis2Articles,
+    previousNIS2Articles,
+    nis2LoadingBatch,
+    nis2PreviousLoadingBatch,
   } = useSnapshotAwareDashboard(selectedComparisonSnapshot)
 
   // Filter snapshots to only show those older than the current snapshot
@@ -234,11 +238,13 @@ export default function DashboardPage() {
     ? nistLoadingBatch
     : selectedFramework === 'pci-dss'
       ? pciDssLoadingBatch
+      : selectedFramework === 'nis2' ? nis2LoadingBatch
       : loadingBatch
   const currentPreviousLoadingBatch = selectedFramework === 'nist'
     ? nistPreviousLoadingBatch
     : selectedFramework === 'pci-dss'
       ? pciDssPreviousLoadingBatch
+      : selectedFramework === 'nis2' ? nis2PreviousLoadingBatch
       : previousLoadingBatch
 
   // Detect device load error: dashboard shows 0 devices but snapshot metadata says there are devices
@@ -398,6 +404,10 @@ export default function DashboardPage() {
               setExpandedControls={setExpandedControls}
               loadingBatch={currentLoadingBatch}
               showGenerateReport={true}
+              nis2Articles={selectedFramework === 'nis2' ? nis2Articles : []}
+              previousNIS2Articles={selectedFramework === 'nis2' ? previousNIS2Articles : []}
+              nis2LoadingBatch={nis2LoadingBatch}
+              nis2PreviousLoadingBatch={nis2PreviousLoadingBatch}
             />
           </div>
         </div>
@@ -583,6 +593,11 @@ export default function DashboardPage() {
                   currentCisControls={cisControls}
                   currentPciDssRequirements={pciDssRequirements}
                   currentNistFunctions={nistFunctions}
+                  nis2Articles={selectedFramework === 'nis2' ? previousNIS2Articles : []}
+                  previousNIS2Articles={selectedFramework === 'nis2' ? previousNIS2Articles : []}
+                  nis2LoadingBatch={nis2PreviousLoadingBatch}
+                  nis2PreviousLoadingBatch={nis2PreviousLoadingBatch}
+                  currentNIS2Articles={selectedFramework === 'nis2' ? nis2Articles : []}
                 />
               </div>
             </>

@@ -32,23 +32,31 @@ export default function AlertsPage() {
     previousPciDssRequirements,
     nistFunctions,
     previousNistFunctions,
+    nis2Articles,
+    previousNIS2Articles,
   } = useSnapshotAwareDashboard(selectedComparisonSnapshot)
 
   // Get framework-appropriate controls
-  const currentControls = selectedFramework === 'nist'
-    ? nistFunctions
-    : selectedFramework === 'pci-dss'
-      ? pciDssRequirements
-      : cisControls
+  const currentControls = selectedFramework === 'nis2'
+    ? nis2Articles
+    : selectedFramework === 'nist'
+      ? nistFunctions
+      : selectedFramework === 'pci-dss'
+        ? pciDssRequirements
+        : cisControls
 
-  const previousControlsForFramework = selectedFramework === 'nist'
-    ? previousNistFunctions
-    : selectedFramework === 'pci-dss'
-      ? previousPciDssRequirements
-      : previousCisControls
+  const previousControlsForFramework = selectedFramework === 'nis2'
+    ? previousNIS2Articles
+    : selectedFramework === 'nist'
+      ? previousNistFunctions
+      : selectedFramework === 'pci-dss'
+        ? previousPciDssRequirements
+        : previousCisControls
 
   // Map framework to alert-calculator framework ID
-  const alertFramework = selectedFramework === 'nist' ? 'nist-csf' : selectedFramework
+  const alertFramework = selectedFramework === 'nis2' ? 'nis2'
+    : selectedFramework === 'nist' ? 'nist-csf'
+    : selectedFramework
 
   // Generate alerts for current snapshot
   const currentAlerts = useMemo(() => {

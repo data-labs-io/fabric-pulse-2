@@ -4,6 +4,7 @@ import { PersistenceManager } from '@/infrastructure/persistence/PersistenceMana
 import type { CISControl } from '@/frameworks/cis'
 import type { PCIDSSRequirement } from '@/frameworks/pci-dss'
 import type { NISTCSFFunction } from '@/frameworks/nist-csf'
+import type { NIS2Article } from '@/frameworks/nis2'
 import type { DataAvailabilitySummary } from '@/types/data-availability'
 
 export interface DashboardMetrics {
@@ -44,6 +45,17 @@ export interface NISTSnapshotData {
   devices: any[]
   intentCheckDetails: any | null
   nistFunctions: NISTCSFFunction[]
+  metrics: DashboardMetrics
+  loadingBatch: number // 0-5, where 5 = complete
+  fetchedAt: number // timestamp
+}
+
+// Cached snapshot data structure for NIS2
+export interface NIS2SnapshotData {
+  snapshotId: string
+  devices: any[]
+  intentCheckDetails: any | null
+  nis2Articles: NIS2Article[]
   metrics: DashboardMetrics
   loadingBatch: number // 0-5, where 5 = complete
   fetchedAt: number // timestamp
@@ -164,6 +176,15 @@ interface DashboardState {
   isFetchingNistPrevious: boolean
   setIsFetchingNistCurrent: (fetching: boolean) => void
   setIsFetchingNistPrevious: (fetching: boolean) => void
+
+  // NIS2 Framework
+  nis2CurrentSnapshotData: NIS2SnapshotData | null
+  nis2PreviousSnapshotData: NIS2SnapshotData | null
+  nis2SnapshotCache: Record<string, NIS2SnapshotData>
+  setNIS2CurrentSnapshotData: (data: NIS2SnapshotData | null) => void
+  updateNIS2CurrentSnapshotData: (partial: Partial<NIS2SnapshotData>) => void
+  setNIS2PreviousSnapshotData: (data: NIS2SnapshotData | null) => void
+  cacheNIS2Snapshot: (data: NIS2SnapshotData) => void
 
   // Multi-snapshot cache for instant switching
   snapshotCache: Record<string, SnapshotData>
@@ -398,6 +419,24 @@ export const useDashboardStore = create<DashboardState>()(
         isFetchingNistPrevious: false,
         setIsFetchingNistCurrent: (fetching) => set({ isFetchingNistCurrent: fetching }),
         setIsFetchingNistPrevious: (fetching) => set({ isFetchingNistPrevious: fetching }),
+
+        // NIS2: Global snapshot data cache
+        nis2CurrentSnapshotData: null,
+        nis2PreviousSnapshotData: null,
+        nis2SnapshotCache: {},
+        setNIS2CurrentSnapshotData: (data) => set({ nis2CurrentSnapshotData: data }),
+        updateNIS2CurrentSnapshotData: (partial) => set((state) => ({
+          nis2CurrentSnapshotData: state.nis2CurrentSnapshotData
+            ? { ...state.nis2CurrentSnapshotData, ...partial }
+            : null
+        })),
+        setNIS2PreviousSnapshotData: (data) => set({ nis2PreviousSnapshotData: data }),
+        cacheNIS2Snapshot: (data) => set((state) => ({
+          nis2SnapshotCache: {
+            ...state.nis2SnapshotCache,
+            [data.snapshotId]: data
+          }
+        })),
 
         // Multi-snapshot cache for instant switching
         snapshotCache: {},

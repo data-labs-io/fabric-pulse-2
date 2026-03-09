@@ -4,6 +4,7 @@ import { DashboardMetrics, useDashboardStore } from '@/stores/dashboard-store'
 import { calculateCISControlsProgressive, calculateOverallCISScore, enrichControlsWithDeltas, extractMetricsFromControls, recalculateControlsWithMetrics, type CISControl } from '@/frameworks/cis'
 import { calculatePCIDSSRequirementsProgressive, calculateOverallPCIDSSScore, recalculatePCIDSSWithMetrics, extractMetricsFromRequirements, type PCIDSSRequirement } from '@/frameworks/pci-dss'
 import { calculateNISTCSFProgressive, calculateOverallNISTCSFScore, type NISTCSFFunction } from '@/frameworks/nist-csf'
+import { calculateNIS2Progressive, calculateOverallNIS2Score, type NIS2Article } from '@/frameworks/nis2'
 import { calculateActiveAlerts } from '@/lib/alerts-calculator'
 import { useIPFabricAPICall } from '@/hooks/useIPFabricAPI'
 import { getDevices, getIntentChecks } from '@/services/device-api'
@@ -57,6 +58,15 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
   const [nistLoadingBatch, setNistLoadingBatch] = useState<number>(0)
   const [nistPreviousLoadingBatch, setNistPreviousLoadingBatch] = useState<number>(0)
   const [previousNistFunctions, setPreviousNistFunctions] = useState<NISTCSFFunction[]>([])
+
+  // NIS2 state
+  const [nis2Articles, setNIS2Articles] = useState<NIS2Article[]>([])
+  const [previousNIS2Articles, setPreviousNIS2Articles] = useState<NIS2Article[]>([])
+  const [nis2LoadingBatch, setNIS2LoadingBatch] = useState(0)
+  const [nis2PreviousLoadingBatch, setNIS2PreviousLoadingBatch] = useState(0)
+
+  // NIS2 fetch-in-progress tracking
+  const [isFetchingNIS2Current, setIsFetchingNIS2Current] = useState(false)
 
   // State for previous snapshot's complete data
   const [previousDevices, setPreviousDevices] = useState<any[]>([])
@@ -130,6 +140,13 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
     isFetchingNistPrevious,
     setIsFetchingNistCurrent,
     setIsFetchingNistPrevious,
+    // NIS2 cache
+    nis2CurrentSnapshotData,
+    setNIS2CurrentSnapshotData,
+    updateNIS2CurrentSnapshotData,
+    nis2PreviousSnapshotData,
+    setNIS2PreviousSnapshotData,
+    cacheNIS2Snapshot,
   } = useDashboardStore()
 
   // Check if we're in demo mode
@@ -285,7 +302,9 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
         ? useDashboardStore.getState().snapshotCache
         : frameworkForThisFetch === 'pci-dss'
           ? useDashboardStore.getState().pciDssSnapshotCache
-          : useDashboardStore.getState().nistSnapshotCache
+          : frameworkForThisFetch === 'nis2'
+            ? useDashboardStore.getState().nis2SnapshotCache
+            : useDashboardStore.getState().nistSnapshotCache
 
       const cachedFromMulti = multiCache[selectedSnapshot]
 
@@ -309,6 +328,14 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
           setPciDssLoadingBatch(pciCache.loadingBatch)
           if (pciCache.intentCheckDetails) {
             setIntentCheckDetails(pciCache.intentCheckDetails)
+          }
+        } else if (frameworkForThisFetch === 'nis2') {
+          const nis2Cache = cachedFromMulti as import('@/stores/dashboard-store').NIS2SnapshotData
+          setNIS2CurrentSnapshotData(nis2Cache)
+          setNIS2Articles(nis2Cache.nis2Articles)
+          setNIS2LoadingBatch(nis2Cache.loadingBatch)
+          if (nis2Cache.intentCheckDetails) {
+            setIntentCheckDetails(nis2Cache.intentCheckDetails)
           }
         } else {
           const nistCache = cachedFromMulti as import('@/stores/dashboard-store').NISTSnapshotData
@@ -348,6 +375,12 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
               if (pciCompCache.intentCheckDetails) {
                 setPreviousIntentCheckDetails(pciCompCache.intentCheckDetails)
               }
+            } else if (frameworkForThisFetch === 'nis2') {
+              const nis2CompCache = cachedComparison as import('@/stores/dashboard-store').NIS2SnapshotData
+              setPreviousNIS2Articles(nis2CompCache.nis2Articles || [])
+              if (nis2CompCache.intentCheckDetails) {
+                setPreviousIntentCheckDetails(nis2CompCache.intentCheckDetails)
+              }
             } else {
               const nistCompCache = cachedComparison as import('@/stores/dashboard-store').NISTSnapshotData
               setPreviousNistFunctions(nistCompCache.nistFunctions || [])
@@ -362,6 +395,8 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
               setPciDssPreviousLoadingBatch(cachedComparison.loadingBatch)
             } else if (frameworkForThisFetch === 'nist') {
               setNistPreviousLoadingBatch(cachedComparison.loadingBatch)
+            } else if (frameworkForThisFetch === 'nis2') {
+              setNIS2PreviousLoadingBatch(cachedComparison.loadingBatch)
             }
           }
         }
@@ -376,17 +411,23 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
         ? currentSnapshotData
         : frameworkForThisFetch === 'pci-dss'
           ? pciDssCurrentSnapshotData
-          : nistCurrentSnapshotData
+          : frameworkForThisFetch === 'nis2'
+            ? nis2CurrentSnapshotData
+            : nistCurrentSnapshotData
       const isFetching = frameworkForThisFetch === 'cis-v8'
         ? isFetchingCurrent
         : frameworkForThisFetch === 'pci-dss'
           ? isFetchingPciDssCurrent
-          : isFetchingNistCurrent
+          : frameworkForThisFetch === 'nis2'
+            ? isFetchingNIS2Current
+            : isFetchingNistCurrent
       const setFetching = frameworkForThisFetch === 'cis-v8'
         ? setIsFetchingCurrent
         : frameworkForThisFetch === 'pci-dss'
           ? setIsFetchingPciDssCurrent
-          : setIsFetchingNistCurrent
+          : frameworkForThisFetch === 'nis2'
+            ? setIsFetchingNIS2Current
+            : setIsFetchingNistCurrent
 
       if (cachedData && cachedData.snapshotId === selectedSnapshot) {
         // Check if cache is incomplete (loading wasn't finished)
@@ -408,6 +449,10 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
               setPciDssRequirements(cachedData.pciDssRequirements)
               setPciDssLoadingBatch(cachedData.loadingBatch)
               if (cachedData.intentCheckDetails) setIntentCheckDetails(cachedData.intentCheckDetails)
+            } else if (frameworkForThisFetch === 'nis2' && 'nis2Articles' in cachedData) {
+              setNIS2Articles((cachedData as import('@/stores/dashboard-store').NIS2SnapshotData).nis2Articles)
+              setNIS2LoadingBatch(cachedData.loadingBatch)
+              if (cachedData.intentCheckDetails) setIntentCheckDetails(cachedData.intentCheckDetails)
             } else if (frameworkForThisFetch === 'nist' && 'nistFunctions' in cachedData) {
               setNistFunctions(cachedData.nistFunctions)
               setNistLoadingBatch(cachedData.loadingBatch)
@@ -424,6 +469,8 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
             clearSnapshotCache()
           } else if (frameworkForThisFetch === 'pci-dss') {
             useDashboardStore.getState().clearPciDssSnapshotCache()
+          } else if (frameworkForThisFetch === 'nis2') {
+            useDashboardStore.getState().setNIS2CurrentSnapshotData(null)
           } else {
             useDashboardStore.getState().clearNistSnapshotCache()
           }
@@ -443,6 +490,10 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
           } else if (frameworkForThisFetch === 'pci-dss' && 'pciDssRequirements' in cachedData) {
             setPciDssRequirements(cachedData.pciDssRequirements)
             setPciDssLoadingBatch(cachedData.loadingBatch)
+            if (cachedData.intentCheckDetails) setIntentCheckDetails(cachedData.intentCheckDetails)
+          } else if (frameworkForThisFetch === 'nis2' && 'nis2Articles' in cachedData) {
+            setNIS2Articles((cachedData as import('@/stores/dashboard-store').NIS2SnapshotData).nis2Articles)
+            setNIS2LoadingBatch(cachedData.loadingBatch)
             if (cachedData.intentCheckDetails) setIntentCheckDetails(cachedData.intentCheckDetails)
           } else if (frameworkForThisFetch === 'nist' && 'nistFunctions' in cachedData) {
             setNistFunctions(cachedData.nistFunctions)
@@ -580,6 +631,19 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
           ]
           setNistFunctions(loadingFunctions)
           setNistLoadingBatch(1)
+        } else if (frameworkForThisFetch === 'nis2') {
+          const loadingArticles: NIS2Article[] = [
+            { id: '21.2.B', name: 'Incident Handling', score: 0, maxScore: 60, status: 'warning', loading: true },
+            { id: '21.2.C', name: 'Business Continuity', score: 0, maxScore: 25, status: 'warning', loading: true },
+            { id: '21.2.D', name: 'Supply Chain Security', score: 0, maxScore: 20, status: 'warning', loading: true },
+            { id: '21.2.E', name: 'Vulnerability Handling', score: 0, maxScore: 5, status: 'warning', loading: true },
+            { id: '21.2.F', name: 'Risk Management Assessment', score: 0, maxScore: 30, status: 'warning', loading: true },
+            { id: '21.2.H', name: 'Cryptography & Encryption', score: 0, maxScore: 10, status: 'warning', loading: true },
+            { id: '21.2.I', name: 'Access Control & Asset Management', score: 0, maxScore: 35, status: 'warning', loading: true },
+            { id: '27.2.F', name: 'Entity IP Ranges', score: 0, maxScore: 15, status: 'warning', loading: true }
+          ]
+          setNIS2Articles(loadingArticles)
+          setNIS2LoadingBatch(1)
         }
         setLoading(false)  // Allow component to render (not show generic loading state)
 
@@ -830,6 +894,90 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
 
           // Also store in multi-snapshot cache for instant switching
           useDashboardStore.getState().cacheNistSnapshot(nistSnapshotData)
+        } else if (frameworkForThisFetch === 'nis2') {
+          // NIS2 calculation
+          const nis2Devices = await getDevices(selectedSnapshot, groupedApiCall, isDemoMode)
+
+          if (isStale()) {
+            console.log(`[Dashboard] NIS2 fetch v${currentFetchVersion} aborted after devices - newer fetch started`)
+            return
+          }
+
+          const nis2IntentChecks = await getIntentChecks(selectedSnapshot, nis2Devices, groupedApiCall, isDemoMode)
+
+          if (isStale()) {
+            console.log(`[Dashboard] NIS2 fetch v${currentFetchVersion} aborted after intent checks - newer fetch started`)
+            return
+          }
+
+          const nis2Results = await calculateNIS2Progressive(
+            nis2Devices,
+            selectedSnapshot,
+            nis2IntentChecks?.passed || 0,
+            nis2IntentChecks?.failed || 0,
+            groupedApiCall,
+            undefined,  // No comparison
+            undefined,
+            (batchNum, partialArticles, totalBatches) => {
+              setNIS2LoadingBatch(batchNum)
+              setNIS2Articles(currentArticles => {
+                return currentArticles.map(article => {
+                  const loadedArticle = partialArticles.find(a => a.id === article.id)
+                  return loadedArticle || article
+                })
+              })
+              const partialScore = calculateOverallNIS2Score(partialArticles)
+              setMetrics(prev => ({ ...prev, complianceScore: partialScore }))
+              setGlobalMetrics({ ...metrics, complianceScore: partialScore })
+            }
+          )
+
+          if (isStale()) {
+            console.log(`[Dashboard] NIS2 fetch v${currentFetchVersion} aborted after calculation - newer fetch started`)
+            return
+          }
+
+          setNIS2Articles(nis2Results)
+          setDevices(nis2Devices)
+          setNIS2LoadingBatch(5)
+
+          const nis2Score = calculateOverallNIS2Score(nis2Results)
+          const nis2MetricsData: DashboardMetrics = {
+            totalDevices: nis2Devices.length,
+            activeAlerts: 0,
+            complianceScore: nis2Score,
+            intentChecksPassed: nis2IntentChecks?.passed || 0,
+            intentChecksFailed: nis2IntentChecks?.failed || 0,
+            lastUpdated: new Date()
+          }
+          setMetrics(nis2MetricsData)
+          setGlobalMetrics(nis2MetricsData)
+
+          const nis2IntentCheckDetails = nis2IntentChecks ? {
+            summary: [
+              { name: 'Passed', value: nis2IntentChecks.passed, color: 'green' },
+              { name: 'Failed', value: nis2IntentChecks.failed, color: 'red' },
+              { name: 'Warning', value: nis2IntentChecks.warning, color: 'orange' },
+            ],
+            categories: [],
+            totalChecks: nis2IntentChecks.passed + nis2IntentChecks.failed + nis2IntentChecks.warning,
+            issues: [],
+            reports: (nis2IntentChecks as any).reports || []
+          } : null
+          setIntentCheckDetails(nis2IntentCheckDetails)
+
+          // Store in NIS2 cache
+          const nis2SnapshotData = {
+            snapshotId: selectedSnapshot,
+            devices: nis2Devices,
+            nis2Articles: nis2Results,
+            metrics: nis2MetricsData,
+            loadingBatch: 5,
+            fetchedAt: Date.now(),
+            intentCheckDetails: nis2IntentCheckDetails
+          }
+          setNIS2CurrentSnapshotData(nis2SnapshotData)
+          useDashboardStore.getState().cacheNIS2Snapshot(nis2SnapshotData)
         }
       } catch (error) {
         console.error('Failed to fetch snapshot data:', error)
@@ -839,6 +987,8 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
           setCurrentSnapshotData(null)
         } else if (frameworkForThisFetch === 'pci-dss') {
           setPciDssCurrentSnapshotData(null)
+        } else if (frameworkForThisFetch === 'nis2') {
+          setNIS2CurrentSnapshotData(null)
         } else {
           setNistCurrentSnapshotData(null)
         }
@@ -850,6 +1000,8 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
           setIsFetchingCurrent(false)
         } else if (frameworkForThisFetch === 'pci-dss') {
           setIsFetchingPciDssCurrent(false)
+        } else if (frameworkForThisFetch === 'nis2') {
+          setIsFetchingNIS2Current(false)
         } else {
           setIsFetchingNistCurrent(false)
         }
@@ -914,7 +1066,9 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
         ? useDashboardStore.getState().snapshotCache
         : selectedFramework === 'pci-dss'
           ? useDashboardStore.getState().pciDssSnapshotCache
-          : useDashboardStore.getState().nistSnapshotCache
+          : selectedFramework === 'nis2'
+            ? useDashboardStore.getState().nis2SnapshotCache
+            : useDashboardStore.getState().nistSnapshotCache
 
       const cachedComparison = comparisonMultiCache[comparisonSnapshotId]
 
@@ -938,6 +1092,14 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
           setPciDssPreviousLoadingBatch(5)
           if (pciCache.intentCheckDetails) {
             setPreviousIntentCheckDetails(pciCache.intentCheckDetails)
+          }
+        } else if (selectedFramework === 'nis2') {
+          const nis2Cache = cachedComparison as import('@/stores/dashboard-store').NIS2SnapshotData
+          useDashboardStore.getState().setNIS2PreviousSnapshotData(nis2Cache)
+          setPreviousNIS2Articles(nis2Cache.nis2Articles)
+          setNIS2PreviousLoadingBatch(5)
+          if (nis2Cache.intentCheckDetails) {
+            setPreviousIntentCheckDetails(nis2Cache.intentCheckDetails)
           }
         } else {
           const nistCache = cachedComparison as import('@/stores/dashboard-store').NISTSnapshotData
@@ -1034,11 +1196,14 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
       // Route to appropriate cache based on framework
       const pciDssPrevCache = useDashboardStore.getState().pciDssPreviousSnapshotData
       const nistPrevCache = useDashboardStore.getState().nistPreviousSnapshotData
+      const nis2PrevCache = useDashboardStore.getState().nis2PreviousSnapshotData
       const prevCacheData = selectedFramework === 'cis-v8'
         ? previousSnapshotData
         : selectedFramework === 'pci-dss'
           ? pciDssPrevCache
-          : nistPrevCache
+          : selectedFramework === 'nis2'
+            ? nis2PrevCache
+            : nistPrevCache
 
       if (prevCacheData && prevCacheData.snapshotId === comparisonSnapshotId) {
         // Restore state from cache
@@ -1053,6 +1218,12 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
         } else if (selectedFramework === 'pci-dss' && 'pciDssRequirements' in prevCacheData) {
           setPreviousPciDssRequirements(prevCacheData.pciDssRequirements)
           setPciDssPreviousLoadingBatch(prevCacheData.loadingBatch)
+          if (prevCacheData.intentCheckDetails) {
+            setPreviousIntentCheckDetails(prevCacheData.intentCheckDetails)
+          }
+        } else if (selectedFramework === 'nis2' && 'nis2Articles' in prevCacheData) {
+          setPreviousNIS2Articles((prevCacheData as import('@/stores/dashboard-store').NIS2SnapshotData).nis2Articles)
+          setNIS2PreviousLoadingBatch(prevCacheData.loadingBatch)
           if (prevCacheData.intentCheckDetails) {
             setPreviousIntentCheckDetails(prevCacheData.intentCheckDetails)
           }
@@ -1075,7 +1246,8 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
       // If comparison snapshot CHANGED (not just set), clear old data first
       // IMPORTANT: Do this BEFORE guard check to ensure state is reset
       const prevCacheChanged = (previousSnapshotData && previousSnapshotData.snapshotId !== comparisonSnapshotId) ||
-        (pciDssPrevCache && pciDssPrevCache.snapshotId !== comparisonSnapshotId)
+        (pciDssPrevCache && pciDssPrevCache.snapshotId !== comparisonSnapshotId) ||
+        (nis2PrevCache && nis2PrevCache.snapshotId !== comparisonSnapshotId)
 
       if (prevCacheChanged) {
         // CRITICAL: Reset metrics to zero immediately (like current snapshot logic at 231-242)
@@ -1090,14 +1262,17 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
         setPreviousMetrics(resetPreviousMetrics)  // Set to 0, not null
         setPreviousCisControls([])
         setPreviousPciDssRequirements([])
+        setPreviousNIS2Articles([])
         setPreviousSnapshot(null)
         setPreviousLoadingBatch(1)  // Set to 1 immediately to show loading animation
         setPciDssPreviousLoadingBatch(1)
         setNistPreviousLoadingBatch(1)
+        setNIS2PreviousLoadingBatch(1)
         setPreviousDevices([])
         setPreviousSnapshotData(null)
         useDashboardStore.getState().setPciDssPreviousSnapshotData(null)
         useDashboardStore.getState().setNistPreviousSnapshotData(null)
+        useDashboardStore.getState().setNIS2PreviousSnapshotData(null)
 
         // Reset fetching flag when comparison changes to allow immediate re-fetch
         setIsFetchingPrevious(false)
@@ -1114,7 +1289,9 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
         ? loadingBatch
         : selectedFramework === 'pci-dss'
           ? pciDssLoadingBatch
-          : nistLoadingBatch
+          : selectedFramework === 'nis2'
+            ? nis2LoadingBatch
+            : nistLoadingBatch
       if (currentLoadingBatch < 5) {
         return
       }
@@ -1490,6 +1667,89 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
           useDashboardStore.getState().cacheNistSnapshot(nistPreviousSnapshotData)
 
           console.log(`[Dashboard] NIST comparison snapshot loaded: ${comparisonSnapshotId}`)
+        } else if (selectedFramework === 'nis2') {
+          // NIS2 comparison snapshot calculation
+          console.log(`[Dashboard] Fetching NIS2 comparison snapshot: ${comparisonSnapshotId}`)
+
+          // Initialize loading articles
+          const prevLoadingArticles: NIS2Article[] = [
+            { id: '21.2.B', name: 'Incident Handling', score: 0, maxScore: 60, status: 'warning', loading: true },
+            { id: '21.2.C', name: 'Business Continuity', score: 0, maxScore: 25, status: 'warning', loading: true },
+            { id: '21.2.D', name: 'Supply Chain Security', score: 0, maxScore: 20, status: 'warning', loading: true },
+            { id: '21.2.E', name: 'Vulnerability Handling', score: 0, maxScore: 5, status: 'warning', loading: true },
+            { id: '21.2.F', name: 'Risk Management Assessment', score: 0, maxScore: 30, status: 'warning', loading: true },
+            { id: '21.2.H', name: 'Cryptography & Encryption', score: 0, maxScore: 10, status: 'warning', loading: true },
+            { id: '21.2.I', name: 'Access Control & Asset Management', score: 0, maxScore: 35, status: 'warning', loading: true },
+            { id: '27.2.F', name: 'Entity IP Ranges', score: 0, maxScore: 15, status: 'warning', loading: true }
+          ]
+          setPreviousNIS2Articles(prevLoadingArticles)
+          setNIS2PreviousLoadingBatch(1)
+
+          // Calculate with progressive loading
+          const prevNIS2Articles = await calculateNIS2Progressive(
+            prevDevices,
+            prevSnapshot.id,
+            prevIntentChecks?.passed || 0,
+            prevIntentChecks?.failed || 0,
+            comparisonApiCall,
+            null,  // No double-comparison
+            undefined,
+            (batchNum, articles, total) => {
+              setNIS2PreviousLoadingBatch(batchNum)
+              setPreviousNIS2Articles(current => {
+                return current.map(a => {
+                  const loaded = articles.find(art => art.id === a.id)
+                  return loaded || a
+                })
+              })
+              // Update previous metrics score
+              const prevScore = calculateOverallNIS2Score(articles)
+              setPreviousMetrics(prev => prev ? {...prev, complianceScore: prevScore} : null)
+            }
+          )
+
+          // Calculate metrics
+          finalPrevScore = calculateOverallNIS2Score(prevNIS2Articles)
+
+          finalPrevActiveAlerts = 0  // NIS2 does not use calculateActiveAlerts
+
+          // Set final NIS2 state
+          setPreviousNIS2Articles(prevNIS2Articles)
+          setNIS2PreviousLoadingBatch(5)
+
+          // Store in NIS2 cache
+          const nis2PreviousSnapshotData = {
+            snapshotId: comparisonSnapshotId,
+            devices: prevDevices,
+            intentCheckDetails: prevIntentChecks ? {
+              summary: [
+                { name: 'Passed', value: prevIntentChecks.passed, color: 'green' },
+                { name: 'Failed', value: prevIntentChecks.failed, color: 'red' },
+                { name: 'Warning', value: prevIntentChecks.warning, color: 'orange' },
+              ],
+              categories: [],
+              totalChecks: prevIntentChecks.passed + prevIntentChecks.failed + prevIntentChecks.warning,
+              issues: [],
+              reports: (prevIntentChecks as any).reports || []
+            } : null,
+            nis2Articles: prevNIS2Articles,
+            metrics: {
+              totalDevices: prevDevices.length,
+              activeAlerts: finalPrevActiveAlerts,
+              complianceScore: finalPrevScore,
+              intentChecksPassed: prevIntentChecks?.passed || 0,
+              intentChecksFailed: prevIntentChecks?.failed || 0,
+              lastUpdated: new Date()
+            },
+            loadingBatch: 5,
+            fetchedAt: Date.now()
+          }
+          useDashboardStore.getState().setNIS2PreviousSnapshotData(nis2PreviousSnapshotData)
+
+          // Also store in multi-snapshot cache for instant switching
+          useDashboardStore.getState().cacheNIS2Snapshot(nis2PreviousSnapshotData)
+
+          console.log(`[Dashboard] NIS2 comparison snapshot loaded: ${comparisonSnapshotId}`)
         }
 
         // Set final previous metrics (shared)
@@ -1513,6 +1773,9 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
         } else if (selectedFramework === 'pci-dss') {
           setPciDssPreviousLoadingBatch(0)
           useDashboardStore.getState().setPciDssPreviousSnapshotData(null)
+        } else if (selectedFramework === 'nis2') {
+          setNIS2PreviousLoadingBatch(0)
+          useDashboardStore.getState().setNIS2PreviousSnapshotData(null)
         } else {
           setNistPreviousLoadingBatch(0)
           useDashboardStore.getState().setNistPreviousSnapshotData(null)
@@ -1529,7 +1792,7 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
     // selectedFramework IS a dependency - framework change should trigger appropriate comparison loading
     // Guards (isFetchingPrevious, cache check) prevent duplicate fetches when loadingBatch changes during progressive loading
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [comparisonSnapshotId, loadingBatch, pciDssLoadingBatch, nistLoadingBatch, selectedFramework])
+  }, [comparisonSnapshotId, loadingBatch, pciDssLoadingBatch, nistLoadingBatch, nis2LoadingBatch, selectedFramework])
 
   // Calculate framework-aware loading batch for consumer components
   // Pages check `loadingBatch < 5` to show skeletons - this ensures they get the right batch
@@ -1537,14 +1800,18 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
     ? nistLoadingBatch
     : selectedFramework === 'pci-dss'
       ? pciDssLoadingBatch
-      : loadingBatch
+      : selectedFramework === 'nis2'
+        ? nis2LoadingBatch
+        : loadingBatch
 
   // Same for previous loading batch (comparison mode)
   const effectivePreviousLoadingBatch = selectedFramework === 'nist'
     ? nistPreviousLoadingBatch
     : selectedFramework === 'pci-dss'
       ? pciDssPreviousLoadingBatch
-      : previousLoadingBatch
+      : selectedFramework === 'nis2'
+        ? nis2PreviousLoadingBatch
+        : previousLoadingBatch
 
   return {
     metrics,
@@ -1577,6 +1844,12 @@ export function useSnapshotAwareDashboard(comparisonSnapshotId?: string | null) 
     nistLoadingBatch,
     nistPreviousLoadingBatch,
     previousNistFunctions,
+
+    // NIS2 data
+    nis2Articles,
+    previousNIS2Articles,
+    nis2LoadingBatch,
+    nis2PreviousLoadingBatch,
 
     dataAvailability,
     // Previous snapshot's complete data

@@ -3,13 +3,14 @@ import { Device } from './device-generator'
 import { CISControl } from './cis-calculator'
 import type { PCIDSSRequirement } from '@/frameworks/pci-dss'
 import type { NISTCSFFunction } from '@/frameworks/nist-csf'
+import type { NIS2Article } from '@/frameworks/nis2'
 import type { ComplianceAlert } from '@/types/alerts'
 
 // Union type for all framework controls
-type FrameworkControl = CISControl | PCIDSSRequirement | NISTCSFFunction
+type FrameworkControl = CISControl | PCIDSSRequirement | NISTCSFFunction | NIS2Article
 
 // Helper function to get framework display names
-function getFrameworkDisplayName(framework: 'cis-v8' | 'pci-dss' | 'nist-csf'): string {
+function getFrameworkDisplayName(framework: 'cis-v8' | 'pci-dss' | 'nist-csf' | 'nis2'): string {
   switch (framework) {
     case 'cis-v8':
       return 'CIS'
@@ -17,11 +18,13 @@ function getFrameworkDisplayName(framework: 'cis-v8' | 'pci-dss' | 'nist-csf'): 
       return 'PCI-DSS'
     case 'nist-csf':
       return 'NIST CSF'
+    case 'nis2':
+      return 'NIS2'
   }
 }
 
 // Helper function to get framework-specific alert type
-function getFrameworkAlertType(framework: 'cis-v8' | 'pci-dss' | 'nist-csf'): 'cis-control' | 'pci-dss-requirement' | 'nist-csf-function' {
+function getFrameworkAlertType(framework: 'cis-v8' | 'pci-dss' | 'nist-csf' | 'nis2'): 'cis-control' | 'pci-dss-requirement' | 'nist-csf-function' | 'nis2-article' {
   switch (framework) {
     case 'cis-v8':
       return 'cis-control'
@@ -29,11 +32,13 @@ function getFrameworkAlertType(framework: 'cis-v8' | 'pci-dss' | 'nist-csf'): 'c
       return 'pci-dss-requirement'
     case 'nist-csf':
       return 'nist-csf-function'
+    case 'nis2':
+      return 'nis2-article'
   }
 }
 
 // Helper function to get framework-specific control name
-function getFrameworkControlName(framework: 'cis-v8' | 'pci-dss' | 'nist-csf'): string {
+function getFrameworkControlName(framework: 'cis-v8' | 'pci-dss' | 'nist-csf' | 'nis2'): string {
   switch (framework) {
     case 'cis-v8':
       return 'Control'
@@ -41,6 +46,8 @@ function getFrameworkControlName(framework: 'cis-v8' | 'pci-dss' | 'nist-csf'): 
       return 'Requirement'
     case 'nist-csf':
       return 'Function'
+    case 'nis2':
+      return 'Article'
   }
 }
 
@@ -49,7 +56,7 @@ export function calculateActiveAlerts(
   complianceScore: number,
   intentChecksFailed: number,
   controls: FrameworkControl[] = [],
-  framework: 'cis-v8' | 'pci-dss' | 'nist-csf' = 'cis-v8'
+  framework: 'cis-v8' | 'pci-dss' | 'nist-csf' | 'nis2' = 'cis-v8'
 ): number {
   // Active alerts now reflect compliance issues that need immediate attention
   let alerts = 0
@@ -88,7 +95,7 @@ export function generateComplianceAlerts(
   intentChecksFailed: number,
   intentChecksPassed: number,
   controls: FrameworkControl[] = [],
-  framework: 'cis-v8' | 'pci-dss' | 'nist-csf' = 'cis-v8'
+  framework: 'cis-v8' | 'pci-dss' | 'nist-csf' | 'nis2' = 'cis-v8'
 ): ComplianceAlert[] {
   const alerts: ComplianceAlert[] = []
 
