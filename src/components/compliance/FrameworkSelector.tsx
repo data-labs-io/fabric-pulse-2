@@ -35,7 +35,7 @@ export function FrameworkSelector({ disabled, className }: FrameworkSelectorProp
   const handleChange = (value: string) => {
     if (value !== selectedFramework) {
       // Framework switch - store handles cache routing
-      setSelectedFramework(value as 'cis-v8' | 'pci-dss' | 'nist')
+      setSelectedFramework(value as 'cis-v8' | 'pci-dss' | 'nist' | 'nis2')
     }
   }
 

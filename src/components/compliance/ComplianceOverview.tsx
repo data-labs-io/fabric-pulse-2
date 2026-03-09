@@ -18,6 +18,8 @@ import { PCIDSSRequirement, PCIDSSSubRequirementDetail } from '@/frameworks/pci-
 import { getRequirementDescription } from '@/frameworks/pci-dss/descriptions'
 import type { NISTCSFFunction } from '@/frameworks/nist-csf'
 import { getNISTCSFDescription } from '@/frameworks/nist-csf/descriptions'
+import type { NIS2Article } from '@/frameworks/nis2'
+import { getNIS2Description } from '@/frameworks/nis2/descriptions'
 import { frameworkRegistry } from '@/frameworks/shared'
 import { DeltaIndicator, CompactDeltaIndicator } from './DeltaIndicator'
 import { getControlDescription } from '@/frameworks/cis/descriptions'
@@ -51,6 +53,11 @@ interface ComplianceOverviewProps {
   currentCisControls?: CISControl[]  // Current snapshot's CIS controls for ghost bar in baseline view
   currentPciDssRequirements?: PCIDSSRequirement[]  // Current snapshot's PCI-DSS requirements for ghost bar in baseline view
   currentNistFunctions?: NISTCSFFunction[]  // Current snapshot's NIST functions for ghost bar in baseline view
+  nis2Articles?: NIS2Article[]
+  previousNIS2Articles?: NIS2Article[]
+  nis2LoadingBatch?: number
+  nis2PreviousLoadingBatch?: number
+  currentNIS2Articles?: NIS2Article[]  // Current snapshot's NIS2 articles for ghost bar in baseline view
 }
 
 export function ComplianceOverview({
@@ -75,7 +82,12 @@ export function ComplianceOverview({
   isPreviousSnapshotView = false,
   currentCisControls = [],
   currentPciDssRequirements = [],
-  currentNistFunctions = []
+  currentNistFunctions = [],
+  nis2Articles = [],
+  previousNIS2Articles = [],
+  nis2LoadingBatch = 0,
+  nis2PreviousLoadingBatch = 0,
+  currentNIS2Articles = []
 }: ComplianceOverviewProps) {
   const router = useRouter()
   const ipFabricUrl = useIPFabricURL()  // Get actual IP Fabric instance URL
@@ -91,22 +103,28 @@ export function ComplianceOverview({
   const categoryLabel = frameworkConfig?.categoryLabel || 'Control'
 
   // Use controls/requirements based on selected framework
-  const controls = selectedFramework === 'nist'
-    ? (nistFunctions || [])
-    : selectedFramework === 'pci-dss'
-      ? (pciDssRequirements || [])
-      : (cisControls || [])
-  const previousControls = selectedFramework === 'nist'
-    ? (previousNistFunctions || [])
-    : selectedFramework === 'pci-dss'
-      ? (previousPciDssRequirements || [])
-      : (previousCisControls || [])
+  const controls = selectedFramework === 'nis2'
+    ? (nis2Articles || [])
+    : selectedFramework === 'nist'
+      ? (nistFunctions || [])
+      : selectedFramework === 'pci-dss'
+        ? (pciDssRequirements || [])
+        : (cisControls || [])
+  const previousControls = selectedFramework === 'nis2'
+    ? (previousNIS2Articles || [])
+    : selectedFramework === 'nist'
+      ? (previousNistFunctions || [])
+      : selectedFramework === 'pci-dss'
+        ? (previousPciDssRequirements || [])
+        : (previousCisControls || [])
   // Current snapshot controls for ghost bar display in baseline view
-  const currentControls = selectedFramework === 'nist'
-    ? (currentNistFunctions || [])
-    : selectedFramework === 'pci-dss'
-      ? (currentPciDssRequirements || [])
-      : (currentCisControls || [])
+  const currentControls = selectedFramework === 'nis2'
+    ? (currentNIS2Articles || [])
+    : selectedFramework === 'nist'
+      ? (currentNistFunctions || [])
+      : selectedFramework === 'pci-dss'
+        ? (currentPciDssRequirements || [])
+        : (currentCisControls || [])
   const hasComparison = showComparison && previousMetrics && previousControls && previousControls.length > 0
 
   const toggleControl = (controlId: string) => {
@@ -349,11 +367,13 @@ export function ComplianceOverview({
             const delta = previousControl ? percentage - previousPercentage : 0
 
             // Get full control description from configuration (framework-aware)
-            const controlDescription = selectedFramework === 'nist'
-              ? getNISTCSFDescription(control.id)
-              : selectedFramework === 'pci-dss'
-                ? getRequirementDescription(control.id)
-                : getControlDescription(control.id)
+            const controlDescription = selectedFramework === 'nis2'
+              ? getNIS2Description(control.id)
+              : selectedFramework === 'nist'
+                ? getNISTCSFDescription(control.id)
+                : selectedFramework === 'pci-dss'
+                  ? getRequirementDescription(control.id)
+                  : getControlDescription(control.id)
 
             // Never show red for any control - cap at orange/yellow
             const displayStatus = control.status === 'fail' ? 'warning' : control.status
@@ -594,7 +614,7 @@ export function ComplianceOverview({
                       <div className="space-y-4">
                         {control.details.map((detail, index) => {
                           // Get safeguard/sub-requirement/subcategory description from configuration (framework-aware)
-                          const safeguardDesc = controlDescription && selectedFramework === 'nist' && 'subcategories' in controlDescription
+                          const safeguardDesc = controlDescription && (selectedFramework === 'nist' || selectedFramework === 'nis2') && 'subcategories' in controlDescription
                             ? controlDescription.subcategories.find((s: any) => s.id === detail.id)
                             : controlDescription && selectedFramework === 'cis-v8' && 'safeguards' in controlDescription
                               ? controlDescription.safeguards.find((s: any) => s.id === detail.id)

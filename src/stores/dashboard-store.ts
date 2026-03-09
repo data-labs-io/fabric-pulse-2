@@ -129,8 +129,8 @@ interface DashboardState {
   setSessionApiUrl: (url: string | null) => void
 
   // Framework selection
-  selectedFramework: 'cis-v8' | 'pci-dss' | 'nist'
-  setSelectedFramework: (framework: 'cis-v8' | 'pci-dss' | 'nist') => void
+  selectedFramework: 'cis-v8' | 'pci-dss' | 'nist' | 'nis2'
+  setSelectedFramework: (framework: 'cis-v8' | 'pci-dss' | 'nist' | 'nis2') => void
 
   // CIS: Global snapshot data cache (shared across all pages)
   currentSnapshotData: SnapshotData | null
