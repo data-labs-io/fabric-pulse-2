@@ -5,6 +5,7 @@ export type AlertType =
   | 'cis-control'
   | 'pci-dss-requirement'
   | 'nist-csf-function'
+  | 'nis2-article'
   | 'version-variance'
   | 'eos-devices'
   | 'discovery-errors'

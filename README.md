@@ -1,18 +1,18 @@
 # Fabric Pulse
 
-Fabric Pulse is a production-ready Next.js dashboard for IP Fabric network compliance monitoring, developed by **Daniel Rieger**. It supports multiple security frameworks with snapshot comparison and delta scoring.
+Fabric Pulse is a production-ready Next.js dashboard for IP Fabric network compliance monitoring, developed by **Daniel Rieger and Vincent Sampieri**. It supports multiple security frameworks with snapshot comparison and delta scoring.
 
 ![Fabric Pulse UI](src/images/fabric_pulse_ui.png)
 
 ## Features
 
-- **Multi-Framework Compliance**: Support for CIS Controls v8.1, PCI DSS v4.0.1, and NIST CSF v2.0
+- **Multi-Framework Compliance**: Support for CIS Controls v8.1, PCI DSS v4.0.1. NIST CSF v2.0, and NIS2 Directive EU 2022/2555
 - **Snapshot Comparison**: Compare compliance scores between IP Fabric snapshots with visual delta analysis
 - **Delta Scoring**: Track security posture changes over time with trend indicators (improving/declining)
 - **Framework Switching**: Seamlessly switch between compliance frameworks in the UI
 - **Network Insights**: Real-time device monitoring, intent checks, and alert management
 - **IP Fabric Extension Mode**: Run standalone or embedded within IP Fabric platform
-- **Wide API Support**: Compatible with IP Fabric API versions v6.3 through v7.8
+- **Wide API Support**: Compatible with IP Fabric API versions v6.3 through v7.10
 - **Modern Stack**: Built with Next.js 14, TypeScript, Tailwind CSS, and Shadcn/ui
 
 ## Quick Start
@@ -67,6 +67,11 @@ npm run package
 - Identify, Protect, Detect, Respond, Recover functions
 - Network infrastructure maturity assessment
 - Cross-industry applicability
+
+### NIS2 Directive (EU 2022/2555)
+- Articles 21 and 27 covering 8 security measure categories
+- 40 checks across incident handling, continuity, supply chain, cryptography, access control, and more
+- 200-point scoring scale with delta analysis requiring snapshot comparison
 
 ## Local Development
 

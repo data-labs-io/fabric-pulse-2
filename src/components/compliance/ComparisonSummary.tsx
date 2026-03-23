@@ -27,7 +27,7 @@ interface ComparisonSummaryProps {
   currentNistFunctions?: NISTCSFFunction[]
   previousNistFunctions?: NISTCSFFunction[]
   // Framework selection
-  selectedFramework: 'cis-v8' | 'pci-dss' | 'nist'
+  selectedFramework: 'cis-v8' | 'pci-dss' | 'nist' | 'nis2'
 }
 
 interface ChangeItem {
